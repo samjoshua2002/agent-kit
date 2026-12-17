@@ -1,0 +1,16 @@
+{
+  "name": "php-agent-kit",
+  "version": "1.0.0",
+  "description": "Development standards and skills for PHP/MySQL sites, installed for Claude Code, Google Antigravity and OpenAI Codex.",
+  "type": "module",
+  "bin": { "php-agent-kit": "bin/cli.mjs" },
+  "files": ["bin", "template", "core", "tools", "tests", "docs", "kit.json", "README.md"],
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "php tools/sync.php",
+    "check": "php tests/validate.php && node tests/cli-test.mjs"
+  },
+  "keywords": ["claude-code", "antigravity", "codex", "agent", "skills", "php"],
+  "license": "UNLICENSED",
+  "private": false
+}
