@@ -61,6 +61,12 @@ ok(r.status === 0 && !r.stdout.includes('Please type figma'), 'pasted link accep
 ok(read(d, 'PROJECT.md').includes('PHXo3dADTxFkiQi4nlXq7o') && read(d, 'PROJECT.md').includes('0:2'), 'proto link key and node parsed');
 ok(read(d, 'PROJECT.md').includes('Figma (use the Figma MCP server)'), 'design set to figma');
 
+// 4e. editor offer: --open none never starts anything; unknown editor is reported
+r = run(['init', tmp(), '--name', 'E', '--platform', 'claude', '--design', 'none', '--open', 'nonexistent-editor']);
+ok(r.status === 0 && r.stdout.includes('not found on this computer'), 'unknown editor reported');
+r = run(['init', tmp(), '--name', 'E', '--platform', 'claude', '--design', 'none', '--open', 'none']);
+ok(r.status === 0 && !r.stdout.includes('Opening in'), '--open none opens nothing');
+
 // 5. help and errors
 ok(run(['help']).stdout.includes('/kit-help'), 'help lists /kit-help');
 ok(run(['update', tmp()]).status === 1, 'update without install fails');

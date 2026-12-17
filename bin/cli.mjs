@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -32,7 +32,7 @@ php-agent-kit ${kit.version}
 Options for init (skip the questions):
   --yes  --name "Lab site"  --platform all|claude,antigravity,codex (any mix, or numbers 1-3)  --design figma|png|none
   --figma <link>  --live <https://...>  --local <folder>  --db <name>  --institute "<name>"
-  --worklog file|sheet  --sheet "<name>"  --sheet-link <link>  --force (overwrite existing kit files)
+  --open code|antigravity|none  --worklog file|sheet  --sheet "<name>"  --sheet-link <link>  --force (overwrite existing kit files)
 
 Commands inside your agent (after install):
   /bootstrap-project  /new-page  /new-admin-module  /security-review  /deploy-check
@@ -107,6 +107,26 @@ async function askPlatforms() {
     const p = parsePlatforms(a); if (p.length) return p;
     console.log('  Please type 1, 2, 3, a name, or "all".'); if (!rl && !queue) return parsePlatforms(def);
   }
+}
+
+const EDITORS = [['VS Code', ['code']], ['Google Antigravity', ['antigravity', 'antigravity-ide']], ['Cursor', ['cursor']]];
+function findEditors() { return EDITORS.map(([label, bins]) => [label, bins.find(installed)]).filter(e => e[1]); }
+async function offerOpen(target) {
+  const found = findEditors();
+  let pick = flags.open;
+  if (pick === 'none' || (!found.length && !pick)) return;
+  if (!pick) {
+    console.log('\nOpen the project now?');
+    found.forEach((e, i) => console.log(`  ${i + 1}) ${e[0]}`));
+    console.log('  0) No, I will open it myself');
+    const a = await ask('Type a number', '0');
+    if (/^[1-9]$/.test(a) && found[+a - 1]) pick = found[+a - 1][1]; else return;
+  } else { const f = found.find(e => e[1] === pick || e[0].toLowerCase().includes(String(pick).toLowerCase())); pick = f ? f[1] : null; }
+  if (!pick) { console.log('  That editor was not found on this computer.'); return; }
+  const child = spawn(pick, [target], { detached: true, stdio: 'ignore', shell: process.platform === 'win32' });
+  child.on('error', () => console.log(`  Could not start ${pick}. Open the folder yourself.`));
+  child.unref();
+  console.log(`  Opening in ${pick}...`);
 }
 
 // ---------- install
@@ -202,6 +222,7 @@ async function main() {
     }
     if (answers.worklog === 'sheet') console.log('\nWorklog sheet: turn on the Google Sheets connector in your agent\'s connector settings; /update-worklog then writes to the sheet.');
   }
+  if (cmd === 'init' && !flags.yes) await offerOpen(target);
   if (rl) rl.close();
 }
 main().catch(e => { console.error(e.message); process.exit(1); });
