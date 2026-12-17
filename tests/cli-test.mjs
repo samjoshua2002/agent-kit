@@ -55,6 +55,12 @@ ok(r.status === 0 && has(base, 'my-lab-site/CLAUDE.md'), 'folder created from th
 ok(read(path.join(base, 'my-lab-site'), 'PROJECT.md').includes('http://localhost/my-lab-site/'), 'local address uses the new folder name');
 ok(!has(base, 'CLAUDE.md'), 'nothing written outside the new folder');
 
+// 4d. Figma link pasted at the design-source question is accepted (including prototype links)
+d = tmp(); r = run(['init', d], ['P', '2', 'https://www.figma.com/proto/PHXo3dADTxFkiQi4nlXq7o/Name?node-id=0-2&t=abc', '', 'x', '', 'p', '', 'file'].join('\n') + '\n');
+ok(r.status === 0 && !r.stdout.includes('Please type figma'), 'pasted link accepted at design source');
+ok(read(d, 'PROJECT.md').includes('PHXo3dADTxFkiQi4nlXq7o') && read(d, 'PROJECT.md').includes('0:2'), 'proto link key and node parsed');
+ok(read(d, 'PROJECT.md').includes('Figma (use the Figma MCP server)'), 'design set to figma');
+
 // 5. help and errors
 ok(run(['help']).stdout.includes('/kit-help'), 'help lists /kit-help');
 ok(run(['update', tmp()]).status === 1, 'update without install fails');

@@ -83,8 +83,8 @@ function setField(text, label, value) {            // replaces the value on the 
 function parseFigma(link) {
   try {
     const u = new URL(link); if (!/(^|\.)figma\.com$/.test(u.hostname)) return null;
-    const m = u.pathname.match(/\/(?:design|file|make|board|slides)\/([A-Za-z0-9]+)/); if (!m) return null;
-    const node = (u.searchParams.get('node-id') || '').replace('-', ':');
+    const m = u.pathname.match(/\/(?:design|file|make|board|slides|proto)\/([A-Za-z0-9]+)/); if (!m) return null;
+    const node = (u.searchParams.get('node-id') || u.searchParams.get('starting-point-node-id') || '').replace('-', ':');
     return { key: m[1], node };
   } catch { return null; }
 }
@@ -125,14 +125,27 @@ async function main() {
   if (cmd === 'init') {
     answers.name = answers.name || flags.name || await ask('Project name', path.basename(target));
     answers.platform = flags.platform ? parsePlatforms(String(flags.platform)) : await askPlatforms();
-    answers.design = flags.design || await choose('Design source', ['figma', 'png', 'none'], 'figma');
+    if (flags.design) answers.design = flags.design;
+    else {
+      console.log('Design source: where should the agent get the look of the site from?');
+      console.log('  figma = the design is in Figma (you give the link)');
+      console.log('  png   = you have page images (PNG/JPG screenshots)');
+      console.log('  none  = no design yet, you will describe the pages');
+      for (;;) {
+        const a = await ask('Type figma, png or none (you can also paste the Figma link here)', 'figma');
+        if (/^https?:\/\//i.test(a) && parseFigma(a)) { answers.design = 'figma'; answers.figma = a; break; }
+        if (['figma', 'png', 'none'].includes(a.toLowerCase())) { answers.design = a.toLowerCase(); break; }
+        console.log('  Please type figma, png or none, or paste a Figma link.');
+        if (!rl && !queue) { answers.design = 'figma'; break; }
+      }
+    }
     if (answers.design === 'figma') {
       for (;;) {
-        answers.figma = flags.figma || await ask('Figma file link (press Enter to add later)', '');
+        answers.figma = answers.figma || flags.figma || await ask('Figma file link (press Enter to add later)', '');
         if (!answers.figma) break;
         const f = parseFigma(answers.figma);
         if (f) { answers.figmaInfo = f; break; }
-        console.log('  That does not look like a Figma link (figma.com/design/...). Try again, or press Enter to skip.');
+        console.log('  That does not look like a Figma link (figma.com/design/...). Try again, or press Enter to skip.'); answers.figma = '';
         if (flags.figma || (!rl && !queue)) { answers.figma = ''; break; }
       }
     } else if (answers.design === 'png') console.log('  OK. Put your PNG/JPG page images in a folder (for example design/) and the agent will ask for them.');
