@@ -35,6 +35,25 @@ Standards exist once (`core/standards`). Each platform file is generated from th
 
 Antigravity's own documentation disagrees on the folder name (`.agents/` in the newest pages, `.agent/` in older ones and tutorials). The kit writes both, identical, so either version works.
 
+## Install without typing in a terminal
+
+The installer asks its questions in a terminal window. Run it from the folder **above** the project (for XAMPP: `C:\xampp\htdocs`), not from inside another project:
+
+```
+cd C:\xampp\htdocs
+npx github:samjoshua2002/agent-kit init
+```
+
+**From a desktop agent** (Claude Code, Antigravity agent, Codex): paste this into the agent chat. It asks the questions in the chat and runs the install itself, so no terminal window is needed.
+
+> Install php-agent-kit for me. Ask me the setup questions here: project name, which agents I use (Claude Code, Antigravity, Codex), design source (Figma link, PNG images or none), live address, database name, institute, and where the worklog is kept. Then run, from my web folder (for example C:\xampp\htdocs):
+> `npx github:samjoshua2002/agent-kit init <project-folder> --yes --name "<name>" --platform <agents> --design <figma|png|none> --figma "<link>"`
+> When it finishes, tell me to open the new folder and type /bootstrap-project.
+
+Options for `--platform`: `claude`, `antigravity`, `codex`, a comma list like `claude,codex`, or `all`. Add `--open code` or `--open antigravity` to open the folder in that editor.
+
+**From a web chat app** (claude.ai, ChatGPT in the browser): these cannot run commands on your computer. On GitHub press **Code, Download ZIP**, unzip it, and copy everything inside the `template/` folder (including the dot-folders) into your project folder. Then open the project in your agent and type **/bootstrap-project**; it asks the questions that the installer would have asked.
+
 ## Publishing the npm package (owner only)
 1. `php tools/sync.php`, then `npm run check` (must show 0 failed twice).
 2. Pick a free name (`npm view php-agent-kit` must say 404) or a scoped one (`@yourname/php-agent-kit`; change `name` in `package.json`).
