@@ -25,7 +25,7 @@ for (let i = 0; i < args.length; i++) {
 const HELP = `
 php-agent-kit ${kit.version}
 
-  php-agent-kit init [folder]     Ask the setup questions and install the kit (default command)
+  php-agent-kit init [folder]     Ask the setup questions and install the kit. Without a folder it asks the project name and creates that folder here
   php-agent-kit update [folder]   Refresh skills, rules and workflows; your PROJECT.md, WORKLOG.md and INSTITUTE-RULES.md are kept
   php-agent-kit help              This text
 
@@ -112,12 +112,18 @@ async function askPlatforms() {
 // ---------- install
 async function main() {
   console.log(`\nphp-agent-kit ${kit.version}\n`);
-  const target = path.resolve(pos[0] || flags.dir || '.');
-  const existing = fs.existsSync(path.join(target, '.agent-kit.json'));
   const answers = {};
+  let target = path.resolve(pos[0] || flags.dir || '.');
+  // No folder given: ask the project name first and create the folder here (like create-react-app)
+  if (cmd === 'init' && !pos[0] && !flags.dir) {
+    answers.name = flags.name || await ask('Project name', 'my-project');
+    target = path.resolve(slug(answers.name));
+    console.log(`  Creating the project in ${target}`);
+  }
+  const existing = fs.existsSync(path.join(target, '.agent-kit.json'));
 
   if (cmd === 'init') {
-    answers.name = flags.name || await ask('Project name', path.basename(target));
+    answers.name = answers.name || flags.name || await ask('Project name', path.basename(target));
     answers.platform = flags.platform ? parsePlatforms(String(flags.platform)) : await askPlatforms();
     answers.design = flags.design || await choose('Design source', ['figma', 'png', 'none'], 'figma');
     if (answers.design === 'figma') {
@@ -130,7 +136,7 @@ async function main() {
         if (flags.figma || (!rl && !queue)) { answers.figma = ''; break; }
       }
     } else if (answers.design === 'png') console.log('  OK. Put your PNG/JPG page images in a folder (for example design/) and the agent will ask for them.');
-    answers.local = flags.local || await ask('Local folder name under htdocs', slug(answers.name));
+    answers.local = flags.local || await ask('Local folder name under htdocs', path.basename(target));
     answers.live = flags.live || await ask('Live address (press Enter if not known yet)', '');
     answers.db = flags.db || await ask('Database name', slug(answers.name).replace(/-/g, '_'));
     answers.institute = flags.institute || await ask('Institute or organisation (press Enter to skip)', '');

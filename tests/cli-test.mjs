@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 const cli = path.resolve(import.meta.dirname, '../bin/cli.mjs');
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };
-const run = (args, input) => spawnSync('node', [cli, ...args], { input, encoding: 'utf8' });
+const run = (args, input, cwd) => spawnSync('node', [cli, ...args], { input, encoding: 'utf8', cwd });
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'kit-'));
 const has = (d, p) => fs.existsSync(path.join(d, p));
 const read = (d, p) => fs.readFileSync(path.join(d, p), 'utf8');
@@ -48,6 +48,12 @@ d = tmp(); r = run(['init', d], ['Mix', '1,3', 'none', 'mix', '', 'mix', '', 'fi
 ok(r.status === 0 && r.stdout.includes('Which agents will you use'), 'agent menu shown');
 ok(has(d, 'CLAUDE.md') && has(d, '.codex/config.toml') && !has(d, 'GEMINI.md') && !has(d, '.agent'), 'numbers 1,3 = Claude Code + Codex');
 ok(has(d, '.agents/skills/waf-security/SKILL.md'), 'codex skills present');
+
+// 4c. no folder given: asks the name and creates the folder (like create-react-app)
+const base = tmp(); r = run(['init'], ['My Lab Site', 'claude', 'none', '', 'x', '', 'file'].join('\n') + '\n', base);
+ok(r.status === 0 && has(base, 'my-lab-site/CLAUDE.md'), 'folder created from the project name');
+ok(read(path.join(base, 'my-lab-site'), 'PROJECT.md').includes('http://localhost/my-lab-site/'), 'local address uses the new folder name');
+ok(!has(base, 'CLAUDE.md'), 'nothing written outside the new folder');
 
 // 5. help and errors
 ok(run(['help']).stdout.includes('/kit-help'), 'help lists /kit-help');
